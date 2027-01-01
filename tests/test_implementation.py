@@ -398,7 +398,7 @@ def test_archivist_serialization_roundtrip():
 
 def test_archivist_save_load_file(tmp_path):
     """Test Archivist save_to_file / load_from_file."""
-    archivist = Archivist(name="TestArchivist")
+    archivist = Archivist(name="TestArchivist", config={"workspace_dir": str(tmp_path)})
     archivist.process(
         {
             "action": "parse",
@@ -417,7 +417,7 @@ def test_archivist_save_load_file(tmp_path):
 
 def test_archivist_gedcom_export(tmp_path):
     """Test GEDCOM export produces a valid-looking .ged file."""
-    archivist = Archivist(name="TestArchivist")
+    archivist = Archivist(name="TestArchivist", config={"workspace_dir": str(tmp_path)})
     archivist.process(
         {
             "action": "parse",
