@@ -115,7 +115,7 @@ class TestGEDCOMImporter:
     def test_parse_file(self, tmp_path):
         ged_file = tmp_path / "test.ged"
         ged_file.write_text(SAMPLE_GEDCOM, encoding="utf-8")
-        result = GEDCOMImporter().parse_file(str(ged_file))
+        result = GEDCOMImporter(workspace_dir=str(tmp_path)).parse_file(str(ged_file))
         assert len(result["individuals"]) == 4
 
     def test_occupation_parsed(self):
@@ -167,7 +167,7 @@ class TestJSONImporter:
     def test_parse_file(self, tmp_path):
         json_file = tmp_path / "tree.json"
         json_file.write_text(SAMPLE_JSON_FLAT, encoding="utf-8")
-        result = JSONImporter().parse_file(str(json_file))
+        result = JSONImporter(workspace_dir=str(tmp_path)).parse_file(str(json_file))
         assert len(result["individuals"]) == 4
 
     def test_name_preserved(self):
@@ -194,13 +194,13 @@ class TestLoadTree:
     def test_ged_extension_routes_to_gedcom(self, tmp_path):
         ged_file = tmp_path / "family.ged"
         ged_file.write_text(SAMPLE_GEDCOM, encoding="utf-8")
-        result = load_tree(str(ged_file))
+        result = load_tree(str(ged_file), workspace_dir=str(tmp_path))
         assert result["source"] == "gedcom"
 
     def test_json_extension_routes_to_json(self, tmp_path):
         json_file = tmp_path / "family.json"
         json_file.write_text(SAMPLE_JSON_FLAT, encoding="utf-8")
-        result = load_tree(str(json_file))
+        result = load_tree(str(json_file), workspace_dir=str(tmp_path))
         assert result["source"] == "json"
 
     def test_unknown_extension_raises(self, tmp_path):

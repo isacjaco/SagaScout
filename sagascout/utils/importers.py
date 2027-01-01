@@ -2,7 +2,29 @@
 
 import json
 import re
-from typing import Dict, Any, List, Tuple
+from pathlib import Path
+from typing import Dict, Any, List, Optional, Tuple, Union
+
+
+def _confined_path(
+    filepath: Union[str, Path],
+    workspace_dir: Union[str, Path, None] = None,
+) -> Path:
+    """Resolve filepath and require it inside workspace_dir.
+
+    Mirrors Archivist: workspace_dir defaults to the current
+    directory; symlinks are resolved before checking, so a link
+    inside the workspace pointing outside is still denied.
+    """
+    base = Path(workspace_dir or ".").resolve()
+    path = Path(filepath).resolve()
+    if not path.is_relative_to(base):
+        raise ValueError(
+            "Access denied: filepath is outside the allowed workspace"
+        )
+    if not path.is_file():
+        raise FileNotFoundError(f"File not found: {filepath}")
+    return path
 
 
 class GEDCOMImporter:
@@ -29,8 +51,14 @@ class GEDCOMImporter:
     _TAG_NOTE = "NOTE"
     _TAG_OCCU = "OCCU"
 
-    def __init__(self):
-        """Initialise the importer with empty state."""
+    def __init__(self, workspace_dir: Union[str, Path, None] = None):
+        """Initialise the importer with empty state.
+
+        Args:
+            workspace_dir: Directory parse_file is confined to
+                (default: current directory).
+        """
+        self.workspace_dir = Path(workspace_dir or ".").resolve()
         self._individuals: Dict[str, Dict[str, Any]] = {}
         self._families: Dict[str, Dict[str, Any]] = {}
 
@@ -44,7 +72,8 @@ class GEDCOMImporter:
         Returns:
             Normalised tree dict with ``individuals`` and ``relationships``.
         """
-        with open(filepath, "r", encoding="utf-8", errors="replace") as fh:
+        path = _confined_path(filepath, self.workspace_dir)
+        with open(path, "r", encoding="utf-8", errors="replace") as fh:
             content = fh.read()
         return self.parse_string(content)
 
@@ -265,6 +294,15 @@ class JSONImporter:
        into the standard internal format.
     """
 
+    def __init__(self, workspace_dir: Union[str, Path, None] = None):
+        """Initialise the importer.
+
+        Args:
+            workspace_dir: Directory parse_file is confined to
+                (default: current directory).
+        """
+        self.workspace_dir = Path(workspace_dir or ".").resolve()
+
     def parse_file(self, filepath: str) -> Dict[str, Any]:
         """
         Parse a JSON file from disk.
@@ -275,7 +313,8 @@ class JSONImporter:
         Returns:
             Normalised tree dict with ``individuals`` and ``relationships``.
         """
-        with open(filepath, "r", encoding="utf-8") as fh:
+        path = _confined_path(filepath, self.workspace_dir)
+        with open(path, "r", encoding="utf-8") as fh:
             data = json.load(fh)
         return self.parse_dict(data)
 
@@ -377,7 +416,9 @@ class JSONImporter:
         }
 
 
-def load_tree(path: str) -> Dict[str, Any]:
+def load_tree(
+    path: str, workspace_dir: Union[str, Path, None] = None
+) -> Dict[str, Any]:
     """
     Convenience function: detect format by file extension and import.
 
@@ -392,9 +433,9 @@ def load_tree(path: str) -> Dict[str, Any]:
     """
     lower = path.lower()
     if lower.endswith(".ged"):
-        return GEDCOMImporter().parse_file(path)
+        return GEDCOMImporter(workspace_dir=workspace_dir).parse_file(path)
     if lower.endswith(".json"):
-        return JSONImporter().parse_file(path)
+        return JSONImporter(workspace_dir=workspace_dir).parse_file(path)
     raise ValueError(
         f"Unsupported file format for '{path}'. "
         "Supported extensions: .ged, .json"

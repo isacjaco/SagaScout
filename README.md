@@ -242,6 +242,23 @@ result = governance.execute_ritual(ritual_id, {...})
 5. **Evidence Gathering**: Extract and organize information from historical documents
 6. **Collaborative Research**: Coordinate multiple specialized agents for comprehensive genealogical projects
 
+## 🔒 File access and API key
+
+File reading and writing are confined to an allowed directory, so paths
+outside it fail rather than being opened:
+
+- The Archivist and the GEDCOM/JSON importers (`GEDCOMImporter`,
+  `JSONImporter`, `load_tree`) only access files inside `workspace_dir`
+  (Archivist config key, or the importers' `workspace_dir=` argument),
+  which defaults to the current working directory. Set `workspace_dir`
+  to the folder holding your tree files if they live elsewhere.
+- Agent-state persistence (`save_agent_state` / `load_agent_state`) is
+  confined to `base_dir`, or the `SAGASCOUT_DATA_DIR` environment
+  variable, defaulting to the current working directory.
+- The Diplomat reads its LLM key from the `OPENAI_API_KEY` environment
+  variable only; a `llm_api_key` in config is no longer used. Without
+  `OPENAI_API_KEY` set, drafting falls back to templates.
+
 ## 🛠️ Development
 
 ### Running Examples
