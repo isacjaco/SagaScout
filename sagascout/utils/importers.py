@@ -2,7 +2,7 @@
 
 import json
 import re
-from typing import Dict, Any, List, Optional, Tuple
+from typing import Dict, Any, List, Tuple
 
 
 class GEDCOMImporter:
@@ -348,9 +348,7 @@ class JSONImporter:
                 "notes": person.get("notes", []),
             }
             # Carry over any extra keys
-            for key, val in person.items():
-                if key not in ind:
-                    ind[key] = val
+            ind = {**person, **ind}
             individuals.append(ind)
 
             # Derive parent relationships from father_id / mother_id
